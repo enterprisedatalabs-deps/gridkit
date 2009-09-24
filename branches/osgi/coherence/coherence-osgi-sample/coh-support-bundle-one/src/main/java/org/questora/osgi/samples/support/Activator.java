@@ -13,6 +13,10 @@ package org.questora.osgi.samples.support;
 
 import org.questora.osgi.samples.corebundle.SupportBundleActivator;
 import org.osgi.framework.BundleContext;
+import ru.questora.osgi.samples.service.api.CacheFactoryService;
+import ru.questora.osgi.samples.service.impl.CacheFactoryServiceImpl;
+
+import java.util.Properties;
 
 /**
  * TODO [Need to specify general description of the entity]
@@ -27,6 +31,14 @@ public class Activator extends SupportBundleActivator {
     @Override
     public void start(BundleContext bundleContext) throws Exception {
         classLoader = this.getClass().getClassLoader();
+
+        final Properties properties = new Properties();
+        properties.setProperty("applicationId", "app1");
+        bundleContext.registerService(
+                CacheFactoryService.class.getName(),
+                new CacheFactoryServiceImpl(classLoader),
+                properties);
+
         super.start(bundleContext);
     }
 
