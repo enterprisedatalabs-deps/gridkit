@@ -16,8 +16,6 @@
 
 package com.griddynamics.gridkit.coherence.patterns.command.benchmark;
 
-import java.io.DataInput;
-import java.io.DataOutput;
 import java.io.IOException;
 import java.util.Collections;
 import java.util.HashMap;
@@ -28,7 +26,6 @@ import com.oracle.coherence.patterns.command.ExecutionEnvironment;
 import com.tangosol.io.pof.PofReader;
 import com.tangosol.io.pof.PofWriter;
 import com.tangosol.io.pof.PortableObject;
-import com.tangosol.util.ExternalizableHelper;
 
 /**
  * @author Alexey Ragozin (alexey.ragozin@gmail.com)
@@ -80,6 +77,8 @@ public class EmptyCommand implements Command<SimpleTestContext>, PortableObject 
 	public void readExternal(PofReader in) throws IOException {
 		int propId = 0;
 		execId = in.readLong(propId++);
+		submitMs = in.readLong(propId++);
+		submitNs = in.readLong(propId++);
 		reportBuffer = in.readString(propId++);
 		taskHeader = in.readString(propId++);
 		taskPayload = in.readMap(propId++, new HashMap());
@@ -89,6 +88,8 @@ public class EmptyCommand implements Command<SimpleTestContext>, PortableObject 
 	public void writeExternal(PofWriter out) throws IOException {
 		int propId = 0;
 		out.writeLong(propId++, execId);
+		out.writeLong(propId++, submitMs);
+		out.writeLong(propId++, submitNs);
 		out.writeString(propId++, reportBuffer);
 		out.writeString(propId++, taskHeader);
 		out.writeMap(propId++, taskPayload);
