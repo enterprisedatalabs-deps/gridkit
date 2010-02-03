@@ -1,132 +1,73 @@
 package com.griddynamics.gridkit.coherence.patterns.message.benchmark.queue;
 
-import static com.griddynamics.gridkit.coherence.patterns.benchmark.GeneralHelper.sysOut;
-
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.CountDownLatch;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
+import com.griddynamics.gridkit.coherence.patterns.benchmark.Dispatcher;
 import com.griddynamics.gridkit.coherence.patterns.benchmark.MessageExecutionMark;
 import com.griddynamics.gridkit.coherence.patterns.benchmark.stats.Accamulator;
-import com.griddynamics.gridkit.coherence.patterns.message.benchmark.MessageBenchmarkStats;
+import com.griddynamics.gridkit.coherence.patterns.benchmark.stats.InvocationServiceStats;
+import com.griddynamics.gridkit.coherence.patterns.message.benchmark.MessageBenchmarkSimStats;
 import com.griddynamics.gridkit.coherence.patterns.message.benchmark.PatternFacade;
 import com.oracle.coherence.common.identifiers.Identifier;
-import com.tangosol.net.InvocationObserver;
+import com.tangosol.net.Invocable;
 import com.tangosol.net.Member;
 
-public class QueueBenchmarkDispatcher
+public class QueueBenchmarkDispatcher extends Dispatcher<MessageExecutionMark,
+														 InvocationServiceStats<MessageBenchmarkSimStats>>
 {
-	private Map<Member,List<Identifier>> sendQueuesMap;
-	private Map<Member,List<Identifier>> receiveQueuesMap;
+	protected Map<Member,List<Identifier>> sendQueuesMap;
+	protected Map<Member,List<Identifier>> receiveQueuesMap;
 	
-	protected final Object memorySynchronizer = new Object();
-	protected CountDownLatch latch;
-	protected MessageBenchmarkStats dispatcherResult;
-	protected List<List<MessageExecutionMark>> workersResult;
+	protected final int queuesCount;
 	
-	private final int queuesCount;
+	protected final QueueBenchmarkWorkerParams params;
 	
-	public QueueBenchmarkDispatcher(int queuesCount)
+	protected final PatternFacade facade;
+	
+	protected Invocable invocableWorker;
+	
+	public QueueBenchmarkDispatcher(int queuesCount, QueueBenchmarkWorkerParams params, Set<Member> members, PatternFacade facade)
 	{
+		super(members, facade.getInvocationService());
+		
 		this.queuesCount = queuesCount;
+		this.params      = params;
+		this.facade      = facade;
 	}
 	
-	public MessageBenchmarkStats execute(PatternFacade facade, List<Member> members, QueueBenchmarkWorkerParams params)
+	@Override
+	protected void prepare() throws Exception
 	{
-		try
+		sendQueuesMap    = new HashMap<Member, List<Identifier>>();
+		receiveQueuesMap = new HashMap<Member, List<Identifier>>();
+			
+		List<Member> membersList = new ArrayList<Member>(members);
+			
+		//Link all members in a ring
+		for (int i = 1; i <= membersList.size(); ++i)
 		{
-			synchronized (memorySynchronizer)
-			{
-				latch            = new CountDownLatch(members.size());
-				dispatcherResult = new MessageBenchmarkStats();
-				workersResult    = new ArrayList<List<MessageExecutionMark>>();
-			}
-			
-			sendQueuesMap    = new HashMap<Member, List<Identifier>>();
-			receiveQueuesMap = new HashMap<Member, List<Identifier>>();
-			
-			//Link all members in a ring
-			for (int i = 1; i <= members.size(); ++i)
-			{
-				int sender   = i - 1;
-				int receiver = i % members.size();
-		
-				List<Identifier> queues = new ArrayList<Identifier>(queuesCount);
-				
-				for(int q = 0; q < queuesCount; ++q)
-				{
-					Identifier queue = facade.createQueue("queue_from_" + sender + "_to_" + receiver + "_N_" + q);
-					
-					queues.add(queue);
-				}
-				
-				sendQueuesMap.put(members.get(sender), queues);
-				receiveQueuesMap.put(members.get(receiver), queues);
-			}
-			
-			facade.getInvocationService().execute(new QueueBenchmarkWorker(params, sendQueuesMap, receiveQueuesMap),
-												  new HashSet<Member>(members), new QueueBenchmarkObserver());
-			
-			latch.await();
-			
-			//Guaranteed by latch.await()
-			calculateExecutionStatistics();
-		}
-		catch (Throwable t)
-		{
-			sysOut("-------- Exception on QueueBenchmarkDispatcher.execute(...) --------");
-			t.printStackTrace();
-			System.exit(1);
-		}
-		
-		//TODO add clean up
-		
-		return dispatcherResult;
-	}
+			int sender   = i - 1;
+			int receiver = i % membersList.size();
 	
-	class QueueBenchmarkObserver implements InvocationObserver
-	{
-		@Override
-		public void memberCompleted(Member member, Object oResult)
-		{
-			synchronized (memorySynchronizer)
+			List<Identifier> queues = new ArrayList<Identifier>(queuesCount);
+				
+			for(int q = 0; q < queuesCount; ++q)
 			{
-				workersResult.add(Arrays.asList((MessageExecutionMark[])oResult));
-				dispatcherResult.setMembersCompleated(dispatcherResult.getMembersCompleated()+1);
-				latch.countDown();
+				Identifier queue = facade.createQueue("queue_from_" + sender + "_to_" + receiver + "_N_" + q);
+				
+				queues.add(queue);
 			}
+				
+			sendQueuesMap.put(membersList.get(sender), queues);
+			receiveQueuesMap.put(membersList.get(receiver), queues);
 		}
-
-		@Override
-		public void memberFailed(Member member, Throwable eFailure)
-		{
-			synchronized (memorySynchronizer)
-			{			
-				dispatcherResult.setMembersFailed(dispatcherResult.getMembersFailed()+1);
-				latch.countDown();
-			}
-		}
-
-		@Override
-		public void memberLeft(Member member)
-		{
-			synchronized (memorySynchronizer)
-			{			
-				dispatcherResult.setMembersLeft(dispatcherResult.getMembersLeft()+1);
-				latch.countDown();
-			}
-		}
-		
-		@Override
-		public void invocationCompleted()
-		{
-
-		}
+			
+		invocableWorker = new QueueBenchmarkWorker(params, sendQueuesMap, receiveQueuesMap);
 	}
 	
 	protected void calculateExecutionStatistics()
@@ -136,10 +77,11 @@ public class QueueBenchmarkDispatcher
 		dispatcherResult.setJavaNsStats(calculateExecutionStatisticsInternal(new MessageExecutionMark.JavaNsExtractor()));
 		
 		dispatcherResult.setCoherenceMsStats(calculateExecutionStatisticsInternal(new MessageExecutionMark.CoherenceMsExtractor()));
+		
+		dispatcherResult.setExecutionMarksProcessed(getDispatcherResultSise());
 	}
 	
-	protected MessageBenchmarkStats.TimeUnitDependStats calculateExecutionStatisticsInternal
-														(MessageExecutionMark.MessageExecutionMarkTimeExtractor te)
+	protected MessageBenchmarkSimStats calculateExecutionStatisticsInternal(MessageExecutionMark.MessageExecutionMarkTimeExtractor te)
 	{
 		Accamulator     latency = new Accamulator();
 		
@@ -161,45 +103,34 @@ public class QueueBenchmarkDispatcher
 			}
 		}
 		
-		MessageBenchmarkStats.TimeUnitDependStats res = new MessageBenchmarkStats.TimeUnitDependStats();
+		MessageBenchmarkSimStats res = new MessageBenchmarkSimStats();
 		
-		res.totalTime  = (receiveTime.getMax() - sendTime.getMin()) / TimeUnit.SECONDS.toMillis(1);
-		res.throughput = n / res.totalTime;
+		res.setTotalTime((receiveTime.getMax() - sendTime.getMin()) / TimeUnit.SECONDS.toMillis(1));
+		res.setThroughput(n / res.getTotalTime());
 		
-		res.averageLatency  = latency.getMean();
-		res.latencyVariance = latency.getVariance();
-		res.minLatency      = latency.getMin();
-		res.maxLatency      = latency.getMax();
+		res.setAverageLatency (latency.getMean());
+		res.setLatencyVariance(latency.getVariance());
+		res.setMinLatency     (latency.getMin());
+		res.setMaxLatency     (latency.getMax());
 		
 		return res;
 	}
+
+	@Override
+	protected Invocable getInvocableWorker()
+	{
+		return invocableWorker;
+	}
+	
+	@Override
+	protected InvocationServiceStats<MessageBenchmarkSimStats> createDispatcherResult()
+	{
+		return new InvocationServiceStats<MessageBenchmarkSimStats>();
+	}
+
+	@Override
+	protected List<List<MessageExecutionMark>> createWorkersResult()
+	{
+		return new ArrayList<List<MessageExecutionMark>>();
+	}
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

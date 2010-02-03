@@ -9,12 +9,13 @@ import java.util.Random;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import com.griddynamics.gridkit.coherence.patterns.benchmark.MessageExecutionMark;
-import com.griddynamics.gridkit.coherence.patterns.benchmark.SpeedLimit;
+import com.griddynamics.gridkit.coherence.patterns.benchmark.speedlimit.SpeedLimit;
 import com.griddynamics.gridkit.coherence.patterns.message.benchmark.BenchmarkMessage;
 import com.griddynamics.gridkit.coherence.patterns.message.benchmark.PatternFacade;
 import com.oracle.coherence.common.identifiers.Identifier;
@@ -54,7 +55,7 @@ public final class QueueBenchmarkWorker implements Invocable, Serializable
 	private transient SpeedLimit senderSpeedLimit;
 	private transient SpeedLimit receiverSpeedLimit;
 	
-	private transient CountDownLatch  startLatch;
+	private transient CyclicBarrier startBarrier;
 	private transient CountDownLatch finishLatch;
 	
 	private transient AtomicInteger messagesReceived;
@@ -73,21 +74,12 @@ public final class QueueBenchmarkWorker implements Invocable, Serializable
 			   sendQueues = sendQueuesMap.get(localMember).toArray(new Identifier[0]);
 			receiveQueues = receiveQueuesMap.get(localMember).toArray(new Identifier[0]);
 			
-			senderSpeedLimit = null;
-			if (params.getSenderSpeedLimit() != 0)
-			{
-				senderSpeedLimit = SpeedLimit.createSpeedLimit(params.getSenderSpeedLimit() / 10, params.getSenderSpeedLimit());
-			}
-			
-			receiverSpeedLimit = null;
-			if (params.getReceiverSpeedLimit() != 0)
-			{
-				receiverSpeedLimit = SpeedLimit.createSpeedLimit(params.getReceiverSpeedLimit() / 10, params.getReceiverSpeedLimit());
-			}
+			senderSpeedLimit   = SpeedLimit.SpeedLimitHelper.getSpeedLimit(params.getSenderSpeedLimit());
+			receiverSpeedLimit = SpeedLimit.SpeedLimitHelper.getSpeedLimit(params.getReceiverSpeedLimit());
 			
 			//Latch for count sends and receives
-			startLatch  = new CountDownLatch(params.getSenderThreadsCount() + receiveQueues.length * params.getReceiverThreadsCount());
-			finishLatch = new CountDownLatch(params.getSenderThreadsCount() + 1);
+			startBarrier = new CyclicBarrier(params.getSenderThreadsCount() + receiveQueues.length * params.getReceiverThreadsCount());
+			finishLatch  = new CountDownLatch(params.getSenderThreadsCount() + 1);
 			
 			ExecutorService sendService    = Executors.newFixedThreadPool(params.getSenderThreadsCount());
 			ExecutorService receiveService = Executors.newFixedThreadPool(receiveQueues.length * params.getReceiverThreadsCount());
@@ -135,8 +127,7 @@ public final class QueueBenchmarkWorker implements Invocable, Serializable
 		{
 			try
 			{
-				startLatch.countDown();
-				startLatch.await();
+				startBarrier.await();
 				
 				Random rnd = new Random(System.currentTimeMillis());
 				
@@ -144,8 +135,7 @@ public final class QueueBenchmarkWorker implements Invocable, Serializable
 				
 				while (messagesCount-- > 0)
 				{
-					if (senderSpeedLimit != null)
-						senderSpeedLimit.accure();
+					senderSpeedLimit.accure();
 					
 					facade.publishMessage(sendQueues[rnd.nextInt(sendQueues.length)], (new BenchmarkMessage(id + messagesCount)).send());
 				}
@@ -179,14 +169,11 @@ public final class QueueBenchmarkWorker implements Invocable, Serializable
 		{
 			try
 			{
-				//TODO change latch to barrier
-				startLatch.countDown();
-				startLatch.await();
+				startBarrier.await();
 
 				while (true)
 				{
-					if (senderSpeedLimit != null)
-						receiverSpeedLimit.accure();
+					receiverSpeedLimit.accure();
 					
 					workerResult.add(((BenchmarkMessage)subscriber.getMessage()).receive());
 

@@ -1,16 +1,16 @@
 package com.griddynamics.gridkit.coherence.patterns.message.benchmark.queue;
 
-import static com.griddynamics.gridkit.coherence.patterns.benchmark.GeneralHelper.setSysProp;
+import static com.griddynamics.gridkit.coherence.patterns.benchmark.GeneralHelper.getOtherInvocationServiceMembers;
 import static com.griddynamics.gridkit.coherence.patterns.benchmark.GeneralHelper.setCoherenceConfig;
+import static com.griddynamics.gridkit.coherence.patterns.benchmark.GeneralHelper.setSysProp;
 import static com.griddynamics.gridkit.coherence.patterns.benchmark.GeneralHelper.sysOut;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
-import com.griddynamics.gridkit.coherence.patterns.message.benchmark.MessageBenchmarkStats;
+import com.griddynamics.gridkit.coherence.patterns.benchmark.stats.InvocationServiceStats;
+import com.griddynamics.gridkit.coherence.patterns.message.benchmark.MessageBenchmarkSimStats;
 import com.griddynamics.gridkit.coherence.patterns.message.benchmark.PatternFacade;
-import com.tangosol.net.CacheFactory;
 import com.tangosol.net.Member;
 
 public class SingleRunQueueBenchmark
@@ -25,7 +25,7 @@ public class SingleRunQueueBenchmark
 		setCoherenceConfig();
 		setSysProp("tangosol.coherence.distributed.localstorage", "false");
 		
-		setSysProp("benchmark.queue.senderThreadsCount",   "5");
+		setSysProp("benchmark.queue.senderThreadsCount",   "2");
 		setSysProp("benchmark.queue.receiverThreadsCount", "2");
 		
 		setSysProp("benchmark.queue.messagesPerThread", "250");
@@ -46,16 +46,14 @@ public class SingleRunQueueBenchmark
 		
 		PatternFacade facade = PatternFacade.DefaultFacade.getInstance();
 		
-		@SuppressWarnings("unchecked")
-		Set<Member> members_ = facade.getInvocationService().getInfo().getServiceMembers();
-		members_.remove(CacheFactory.getCluster().getLocalMember());
-		List<Member> members = setToList(members_);
+		Set<Member> members = getOtherInvocationServiceMembers(facade.getInvocationService());
 		
-		QueueBenchmarkDispatcher dispatcher = new QueueBenchmarkDispatcher(Integer.getInteger("benchmark.queue.queuesCount"));
+		QueueBenchmarkDispatcher dispatcher = new QueueBenchmarkDispatcher(Integer.getInteger("benchmark.queue.queuesCount"),
+																		   params, members, facade);
 		
 		sysOut("Starting up SingleRunQueueBenchmark ...");
 		
-		MessageBenchmarkStats res = dispatcher.execute(facade, members, params);
+		InvocationServiceStats<MessageBenchmarkSimStats> res = dispatcher.execute();
 		
 		sysOut("SingleRunQueueBenchmark results:");
 		System.out.println("--------------------------------------------------------------------------------");
@@ -67,15 +65,5 @@ public class SingleRunQueueBenchmark
 		System.out.print("Coherence MS stats");
 		System.out.println(res.getCoherenceMsStats().toString());
 		System.out.println("--------------------------------------------------------------------------------");
-	}
-	
-	private static <T> List<T> setToList(Set<T> s)
-	{
-		List<T> r = new ArrayList<T>(s.size());
-		
-		for(T e : s)
-			r.add(e);
-		
-		return r;
 	}
 }
