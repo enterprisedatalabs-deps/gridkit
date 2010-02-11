@@ -24,6 +24,7 @@ public class Backend
 	public static void main(String[] args)
 	{
 		setCoherenceConfig(true);
+		
 		DefaultCacheServer.main(args);
 	}
 }
