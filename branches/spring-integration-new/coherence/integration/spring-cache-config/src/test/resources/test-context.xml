@@ -19,9 +19,6 @@
 		<property name="backingMapId">
 			<idref local="rwBackingMap"/>
 		</property>
-		<property name="listenerId">
-			<idref local="printingListener"/>
-		</property>
 	</bean>
 	
 	<bean id="localMap" class="com.griddynamics.coherence.integration.spring.config.LocalCacheFactory" scope="prototype">
@@ -42,9 +39,6 @@
 				</constructor-arg>
 			</bean>
 		</constructor-arg>
-	</bean>
-	
-	<bean id="printingListener" class="com.griddynamics.coherence.integration.spring.PrintingListener">
 	</bean>
 	
 	<bean id="rwBackingMap" class="com.griddynamics.coherence.integration.spring.config.ReadWriteBackingMapDefinition">
