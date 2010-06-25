@@ -44,14 +44,18 @@ public class SimpleStorageBenchmark {
 	    System.setProperty("tangosol.pof.enabled", "true");
 	    System.setProperty("tangosol.pof.config", "capacity-benchmark-pof-config.xml");
 	    System.setProperty("tangosol.coherence.cacheconfig", "capacity-benchmark-cache-config.xml");
-//	    System.setProperty("benchmark-default-scheme", "local-scheme");
+	    System.setProperty("tangosol.coherence.distributed.localstorage", "false");
+	    
+//	    System.setProperty("benchmark-default-scheme", "local-scheme");	    
 //	    System.setProperty("benchmark-default-scheme", "local-hashmap-scheme");
 //	    System.setProperty("benchmark-default-scheme", "local-juc-hashmap-scheme");
-//	    System.setProperty("benchmark-default-scheme", "simple-distributed-scheme");
+	    System.setProperty("benchmark-default-scheme", "simple-distributed-scheme");
+//	    System.setProperty("benchmark-default-scheme", "simple-distributed-quorum-scheme");
 //	    System.setProperty("benchmark-default-scheme", "external-distributed-scheme");
 //	    System.setProperty("benchmark-default-scheme", "partitioned-true-external-distributed-scheme");
-	    System.setProperty("benchmark-default-scheme", "partitioned-false-external-distributed-scheme");
+//	    System.setProperty("benchmark-default-scheme", "partitioned-false-external-distributed-scheme");
 //	    System.setProperty("benchmark-default-scheme", "simple-replicated-scheme");
+//	    System.setProperty("benchmark-default-scheme", "transactional-scheme");	    
 	    
 		try {
 			final NamedCache cache = CacheFactory.getCache("objects");
@@ -63,17 +67,29 @@ public class SimpleStorageBenchmark {
 //			System.out.println(CacheFactory.getClusterConfig().toString());
 			
 			long objectCount = 1000000;
-//			long objectCount = 100000;
+//			long objectCount = 10000;
 			
 			long rangeStart = 1000000;
 			long rangeFinish = 1000000 + objectCount;
 			
 			println("Loading " + objectCount + " objects ...");
-			for(long i = rangeStart;  i < rangeFinish; i += 100) {
+			int putSize = 100;
+			long blockTs = System.nanoTime();
+			long blockStart = rangeStart;
+			for(long i = rangeStart;  i < rangeFinish; i += putSize) {
 			    if (i % 100000 == 0) {
-			        println("Done " + (i - rangeStart));
+			        String stats = "";
+			        if (i > blockStart) {
+			            long blockSize = i - blockStart;
+			            long blockTime = System.nanoTime() - blockTs;
+			            double avg = (((double)blockSize) / blockTime) * TimeUnit.SECONDS.toNanos(1);
+			            stats = " block " + blockSize + " in " + TimeUnit.NANOSECONDS.toMillis(blockTime) + "ms, AVG: " + avg + " put/sec, " + avg/putSize + " tx/sec, batchSize " + putSize;
+			        }
+			        println("Done " + (i - rangeStart) + stats);
+		            blockTs = System.nanoTime();
+		            blockStart = i;
 			    }
-			    long j = Math.min(rangeFinish, i + 100);
+			    long j = Math.min(rangeFinish, i + putSize);
 			    cache.putAll(generator.generate(i, j));
 			}			
 			
