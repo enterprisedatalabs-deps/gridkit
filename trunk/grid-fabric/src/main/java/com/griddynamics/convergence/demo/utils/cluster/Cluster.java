@@ -15,7 +15,7 @@
  */
 package com.griddynamics.convergence.demo.utils.cluster;
 
-import com.griddynamics.convergence.demo.utils.exec.ProcessExecutor;
+import com.googlecode.gridkit.fabric.exec.ProcessExecutor;
 
 
 public interface Cluster {
