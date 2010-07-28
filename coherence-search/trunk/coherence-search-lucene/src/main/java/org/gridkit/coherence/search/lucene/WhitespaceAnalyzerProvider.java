@@ -28,8 +28,25 @@ class WhitespaceAnalyzerProvider implements LuceneAnalyzerProvider, Serializable
 
 	private static final long serialVersionUID = 20100720L;
 
+	int x;
+	
 	public Analyzer getAnalyzer() {
 		return new WhitespaceAnalyzer();
 	}
-	
+
+	@Override
+	public int hashCode() {
+		return getClass().hashCode();
+	}
+
+	@Override
+	public boolean equals(Object obj) {
+		if (this == obj)
+			return true;
+		if (obj == null)
+			return false;
+		if (getClass() != obj.getClass())
+			return false;
+		return true;
+	}	
 }
