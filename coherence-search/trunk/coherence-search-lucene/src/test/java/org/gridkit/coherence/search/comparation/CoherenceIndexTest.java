@@ -13,15 +13,28 @@ import java.util.Set;
 
 public class CoherenceIndexTest extends IndexComparisonTestBase {
 
+    public static void main(String[] args) {
+		configure();
+
+		CoherenceIndexTest test = new CoherenceIndexTest();
+		test.init();
+		System.out.println("Coherence index");
+		System.out.println("N = " + N);
+		System.out.println("RECORD_NUMBER = " + RECORD_NUMBER);
+		test.test();
+	}
+	
     @Override
     protected void setUp() {
+		System.out.println("Creating Coherence indexes");
         for (int i = 0; i < N; i++) {
             cache.addIndex(stringFieldExtractors[i], false, null);
             cache.addIndex(intFieldExtractors[i], false, null);
         }
     }
 
-    protected Set entrySet() {
+    @SuppressWarnings("unchecked")
+	protected Set entrySet() {
         return cache.entrySet(
                 new AndFilter(
                         new AllFilter(getStringFieldFilters()),
