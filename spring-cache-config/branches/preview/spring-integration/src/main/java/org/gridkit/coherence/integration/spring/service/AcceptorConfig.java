@@ -15,13 +15,72 @@
  */
 package org.gridkit.coherence.integration.spring.service;
 
+import java.util.Collection;
+
+import com.tangosol.coherence.component.util.daemon.queueProcessor.service.peer.acceptor.TcpAcceptor;
+import com.tangosol.io.Serializer;
+import com.tangosol.util.Filter;
+
 /**
  *  Coherence*Extend configuration fragment
  *	@author Alexey Ragozin (alexey.ragozin@gmail.com)
  */
 public class AcceptorConfig {
 
-	
+	@XmlConfigProperty("connection-limit")
 	private Integer connectionLimit;
+	
+	@ReflectionInjectedProperty("__m_OutgoingMessageHandlerConfig")
+	private OutgoingMessageHandlerConfig outgoingMessageHandlerConfig;
+	
+	@ReflectionInjectedProperty("__m_Serializer")
+	private Serializer serializer;
+	
+	@ReflectionInjectedProperty("__m_TcpAcceptor")
+	private TcpAcceptor tcpAcceptor;
+	
+	@XmlConfigProperty("filters")
+	private Collection<Filter> filters;
+
+	public Integer getConnectionLimit() {
+		return connectionLimit;
+	}
+
+	public void setConnectionLimit(Integer connectionLimit) {
+		this.connectionLimit = connectionLimit;
+	}
+
+	public OutgoingMessageHandlerConfig getOutgoingMessageHandlerConfig() {
+		return outgoingMessageHandlerConfig;
+	}
+
+	public void setOutgoingMessageHandlerConfig(
+			OutgoingMessageHandlerConfig outgoingMessageHandlerConfig) {
+		this.outgoingMessageHandlerConfig = outgoingMessageHandlerConfig;
+	}
+
+	public Serializer getSerializer() {
+		return serializer;
+	}
+
+	public void setSerializer(Serializer serializer) {
+		this.serializer = serializer;
+	}
+
+	public TcpAcceptor getTcpAcceptor() {
+		return tcpAcceptor;
+	}
+
+	public void setTcpAcceptor(TcpAcceptor tcpAcceptor) {
+		this.tcpAcceptor = tcpAcceptor;
+	}
+
+	public Collection<Filter> getFilters() {
+		return filters;
+	}
+
+	public void setFilters(Collection<Filter> filters) {
+		this.filters = filters;
+	}
 	
 }
