@@ -31,13 +31,11 @@ public class SchemeSimpleContextTest extends BaseSimpleContextTest {
 	public static void init() {
 		System.setProperty("tangosol.coherence.wka", "localhost");
 		context = new ClassPathXmlApplicationContext("schema/simple-coherence-context.xml");
-		clientContext = new ClassPathXmlApplicationContext("schema/extend-client-context.xml");
 	}
 	
 	@AfterClass
 	public static void shutdown() {
 		context = null;
-		clientContext = null;
 		CacheFactory.getCluster().shutdown();
 	}
 }
