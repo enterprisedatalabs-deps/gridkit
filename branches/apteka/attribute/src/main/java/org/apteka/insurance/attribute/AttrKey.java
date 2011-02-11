@@ -9,9 +9,10 @@ public class AttrKey<T> implements Serializable {
 	private final Class<T> clazz;
 	private final String description;
 
-	public AttrKey(int id, Class<T> clazz, String description) {
+	@SuppressWarnings("unchecked")
+	public AttrKey(int id, Class<?> clazz, String description) {
 		this.id = id;
-		this.clazz = clazz;
+		this.clazz = (Class<T>) clazz;
 		this.description = description;
 	}
 	
