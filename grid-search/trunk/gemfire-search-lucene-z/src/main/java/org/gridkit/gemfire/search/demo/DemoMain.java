@@ -1,6 +1,7 @@
 package org.gridkit.gemfire.search.demo;
 
 import org.gridkit.util.classloader.ImdgClassLoader;
+import org.gridkit.util.classloader.IsolatedCallable;
 
 import java.lang.reflect.InvocationTargetException;
 import java.net.URLClassLoader;
