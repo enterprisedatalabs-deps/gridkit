@@ -13,6 +13,7 @@ import org.junit.Test;
 
 import com.tangosol.net.CacheFactory;
 import com.tangosol.net.DefaultCacheServer;
+import com.tangosol.net.DefaultConfigurableCacheFactory;
 import com.tangosol.net.NamedCache;
 import com.tangosol.net.cache.AbstractCacheLoader;
 import com.tangosol.net.cache.CacheLoader;
@@ -24,6 +25,10 @@ import com.tangosol.util.MapTriggerListener;
 
 public class CacheLoaderCheck {
 
+	static {
+		DefaultConfigurableCacheFactory.class.toString();
+	}
+	
 	@Test
 	public void test_cache_loader__no_miss_cache() {
 		test_cache_loader("vanila-A");
@@ -50,7 +55,7 @@ public class CacheLoaderCheck {
 		try {
 			
 			CohHelper.enableFastLocalCluster(cluster);
-			CohHelper.cacheConfig(cluster, "cache-loader-cache-config.xml");
+			CohHelper.cacheConfig(cluster, "/cache-loader-cache-config.xml");
 			
 			ViNode storage = cluster.node("storage");
 			CohHelper.localstorage(storage, true);
@@ -125,6 +130,7 @@ public class CacheLoaderCheck {
 	public static class NullRemovingLocalCache extends LocalCache {
 
 		private static Binary NULL = new Binary(new byte[]{0});
+		private static Binary POF_NULL = new Binary(new byte[]{21, 100});
 		
 		public NullRemovingLocalCache() {
 			super();
@@ -146,7 +152,7 @@ public class CacheLoaderCheck {
 		@Override
 		@SuppressWarnings("deprecation")
 		public Object put(Object oKey, Object oValue) {
-			if (NULL.equals(oValue)) {
+			if (NULL.equals(oValue) || POF_NULL.equals(oValue)) {
 				// ignoring nulls
 				return null;
 			}
@@ -156,7 +162,7 @@ public class CacheLoaderCheck {
 		@Override
 		@SuppressWarnings("deprecation")
 		public Object put(Object oKey, Object oValue, long cMillis) {
-			if (NULL.equals(oValue)) {
+			if (NULL.equals(oValue) || POF_NULL.equals(oValue)) {
 				// ignoring nulls
 				return null;
 			}
