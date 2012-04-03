@@ -4,6 +4,7 @@ import java.lang.management.GarbageCollectorMXBean;
 import java.lang.management.ManagementFactory;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 public class GCSelfMonitor {
@@ -11,14 +12,18 @@ public class GCSelfMonitor {
 	private Map<String, CollectorTracker> trackers = new LinkedHashMap<String, CollectorTracker>();
 	
 	public GCSelfMonitor() {
-		for(GarbageCollectorMXBean gcbean: ManagementFactory.getGarbageCollectorMXBeans()) {
+		for(GarbageCollectorMXBean gcbean: getGarbageCollectorMXBeans()) {
 			CollectorTracker tracker = new CollectorTracker(gcbean);
 			trackers.put(gcbean.getName(), tracker);
 		}
 	}
+
+	private List<GarbageCollectorMXBean> getGarbageCollectorMXBeans() {
+		return ManagementFactory.getGarbageCollectorMXBeans();
+	}
 	
 	public void displayStats() {
-		for(GarbageCollectorMXBean gcbean: ManagementFactory.getGarbageCollectorMXBeans()) {
+		for(GarbageCollectorMXBean gcbean: getGarbageCollectorMXBeans()) {
 			CollectorTracker tracker = trackers.get(gcbean.getName());
 			if (tracker != null) {
 				System.out.println(tracker.calculateStats(gcbean));
