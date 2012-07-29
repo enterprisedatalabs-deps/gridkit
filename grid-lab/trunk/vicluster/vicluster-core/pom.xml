@@ -30,8 +30,8 @@
     <groupId>org.gridkit.lab</groupId>
     <artifactId>vicluster-core</artifactId>
     <packaging>jar</packaging>
-    <version>0.5-SNAPSHOT</version>
-    <name>ViCluster core</name>
+    <name>${project.groupId}::${project.artifactId}</name>
+    <description>ViCluster core</description>
     <url></url>
 
     <pluginRepositories>
