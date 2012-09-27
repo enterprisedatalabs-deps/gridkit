@@ -80,6 +80,11 @@ public class SimpleSshJvmReplicator implements JvmProcessFactory {
 		this.account = account;
 		this.factory = sshFactory;
 	}
+
+	public SimpleSshJvmReplicator(Session session) {
+		initPortForwarding(session);
+		sessionCache.add(new SessionInfo(session));
+	}
 	
 	public void setAgentHome(String agentHome) {
 		this.agentHome = agentHome;
@@ -104,7 +109,10 @@ public class SimpleSshJvmReplicator implements JvmProcessFactory {
 		rp.getOutputStream().close();
 		BackgroundStreamDumper.link(rp.getInputStream(), System.out);
 		BackgroundStreamDumper.link(rp.getErrorStream(), System.err);
-		rp.waitFor();
+		int exitCode = rp.waitFor();
+		if (exitCode != HalloWorld.EXIT_CODE) {
+			throw new IOException("Failed to start remote JVM, exit code: " + exitCode);
+		}
 	}
 	
 	@Override
@@ -116,7 +124,7 @@ public class SimpleSshJvmReplicator implements JvmProcessFactory {
 		
 		RemoteControlSession session = new RemoteControlSession();
 		String sessionId = hub.newSession(caption, session);
-		jvmCmd.addArg(sessionId).addArg("localhost").addArg(String.valueOf(controlPort));
+		jvmCmd.addArg(sessionId).addArg("127.0.0.1").addArg(String.valueOf(controlPort));
 		jvmCmd.addArg(agentHome);
 		session.setSessionId(sessionId);
 		
@@ -132,19 +140,24 @@ public class SimpleSshJvmReplicator implements JvmProcessFactory {
 	}
 	
 	private synchronized Session getSession() throws JSchException {
-		if (sessionCache.isEmpty()) {
-			pushNewSession();
+		if (factory == null) {
 			return sessionCache.get(0).session;
 		}
 		else {
-			SessionInfo ssh = sessionCache.get(0);
-			// TODO is 5 ok?
-			if (ssh.usage < 3) {
-				return ssh.session;
-			}
-			else {
+			if (sessionCache.isEmpty()) {
 				pushNewSession();
 				return sessionCache.get(0).session;
+			}
+			else {
+				SessionInfo ssh = sessionCache.get(0);
+				// TODO is 5 ok?
+				if (ssh.usage < 3) {
+					return ssh.session;
+				}
+				else {
+					pushNewSession();
+					return sessionCache.get(0).session;
+				}
 			}
 		}
 	}	
