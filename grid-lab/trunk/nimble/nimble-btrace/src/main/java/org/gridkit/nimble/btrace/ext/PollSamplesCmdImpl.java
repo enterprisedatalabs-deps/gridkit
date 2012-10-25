@@ -5,6 +5,8 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 
+import org.gridkit.nimble.btrace.ext.model.SampleStoreContents;
+
 import net.java.btrace.api.core.BTraceLogger;
 import net.java.btrace.api.core.Lookup;
 import net.java.btrace.api.wireio.Channel;
@@ -15,24 +17,24 @@ import net.java.btrace.spi.wireio.CommandImpl;
 public class PollSamplesCmdImpl extends CommandImpl<PollSamplesCmd> {    
     @Override
     public void execute(Lookup ctx, PollSamplesCmd cmd) {        
-        List<PollSamplesCmdResult.Element> elements = new ArrayList<PollSamplesCmdResult.Element>();
+        List<SampleStoreContents> data = new ArrayList<SampleStoreContents>();
         
         Collection<ScriptStore> scriptStores = Nimble.getScriptStores(cmd.getScriptClasses());
         
         for (ScriptStore scriptStore : scriptStores) {
             for (SampleStore sampleStore : scriptStore.getSampleStores()) {
-                PollSamplesCmdResult.Element element = new PollSamplesCmdResult.Element();
+                SampleStoreContents contents = new SampleStoreContents();
 
-                element.setScriptClass(scriptStore.getScriptClass());
-                element.setSampleStore(sampleStore.getName());
-                element.setSamples(sampleStore.getSamples());
+                contents.setScriptClass(scriptStore.getScriptClass());
+                contents.setSampleStore(sampleStore.getStoreName());
+                contents.setSamples(sampleStore.getSamples());
                 
-                elements.add(element);
+                data.add(contents);
             }
         }
         
         PollSamplesCmdResult result = new PollSamplesCmdResult();
-        result.setElements(elements);
+        result.setData(data);
         
         Channel channel = ctx.lookup(Channel.class);
         
