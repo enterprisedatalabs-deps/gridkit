@@ -2,7 +2,6 @@ package org.gridkit.coherence.test.cqcflood;
 
 import java.io.Serializable;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Map;
 import java.util.Random;
 
@@ -11,9 +10,7 @@ import org.gridkit.utils.vicluster.ViCluster;
 import org.gridkit.utils.vicluster.ViNode;
 import org.junit.Test;
 
-import com.tangosol.coherence.component.util.safeService.SafeCacheService;
 import com.tangosol.net.CacheFactory;
-import com.tangosol.net.CacheService;
 import com.tangosol.net.DefaultConfigurableCacheFactory;
 import com.tangosol.net.Invocable;
 import com.tangosol.net.InvocationService;

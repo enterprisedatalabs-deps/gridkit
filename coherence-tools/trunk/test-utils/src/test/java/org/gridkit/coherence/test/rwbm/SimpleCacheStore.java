@@ -1,20 +1,31 @@
 package org.gridkit.coherence.test.rwbm;
 
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.Map;
 
 import com.tangosol.net.cache.CacheStore;
 
 public class SimpleCacheStore implements CacheStore {
 
+	public SimpleCacheStore() {
+		System.out.println("SimpleCacheStore created");
+	}
+	
 	@Override
-	public Object load(Object paramObject) {
-		return null;
+	public Object load(Object key) {
+		System.out.println("load:" + key);
+		return key;
 	}
 
 	@Override
-	public Map loadAll(Collection paramCollection) {
-		return null;
+	public Map loadAll(Collection keys) {
+		System.out.println("loadAll: " + keys);
+		Map result = new HashMap();
+		for(Object key: keys) {
+			result.put(key, key);
+		}
+		return result;
 	}
 
 	@Override
@@ -27,7 +38,8 @@ public class SimpleCacheStore implements CacheStore {
 	}
 
 	@Override
-	public void erase(Object paramObject) {
+	public void erase(Object key) {
+		System.out.println("erase: " + key);
 	}
 
 	@Override
