@@ -33,7 +33,8 @@ import com.tangosol.net.NamedCache;
 @RunWith(IsolateTestRunner.class)
 public class AutoPofContext_ExtendTest extends AutoPofContext_FunctionalTest {
 
-	private static Isolate isolate;
+	private static Isolate isolate1;
+	private static Isolate isolate2;
 	private static NamedCache cache;
 
 	@BeforeClass
@@ -43,20 +44,29 @@ public class AutoPofContext_ExtendTest extends AutoPofContext_FunctionalTest {
 		System.setProperty("tangosol.coherence.wka", "127.0.0.1");
     	System.setProperty("tangosol.coherence.localhost", "127.0.0.1");
 		
-		isolate = new Isolate("Remote", "org.gridkit", "com.tangosol");
-		isolate.start();
-		isolate.submit(NodeActions.Start.class, "auto-pof-cache-config-extend-server.xml");
-		isolate.submit(NodeActions.GetService.class, "AUTO_POF_SERVICE");
-		isolate.submit(NodeActions.GetService.class, "TcpProxyService");
-//		isolate.submit(NodeActions.GetService.class, "TcpAutoPofProxyService");
+		isolate1 = new Isolate("Remote1", "org.gridkit", "com.tangosol");
+		isolate1.start();
+		isolate1.submit(NodeActions.Start.class, "auto-pof-cache-config-extend-server.xml");
+		isolate1.submit(NodeActions.GetService.class, "AUTO_POF_SERVICE");
+		isolate1.submit(NodeActions.GetService.class, "TcpProxyService");
+
+		System.setProperty("extend.port", "9100");
+
+		isolate2 = new Isolate("Remote2", "org.gridkit", "com.tangosol");
+		isolate2.start();
+		isolate2.submit(NodeActions.Start.class, "auto-pof-cache-config-extend-server.xml");
+		isolate2.submit(NodeActions.GetService.class, "AUTO_POF_SERVICE");
+		isolate2.submit(NodeActions.GetService.class, "TcpProxyService");
 		
 		initCache();
 	}
 	
 	@AfterClass
 	public static void shutdown_stoarge_node() {
-		isolate.submit(NodeActions.Stop.class);
-		isolate.stop();
+		isolate1.submit(NodeActions.Stop.class);
+		isolate1.stop();
+		isolate2.submit(NodeActions.Stop.class);
+		isolate2.stop();
 		CacheFactory.getCluster().shutdown();
 		System.getProperties().remove("gridkit.auto-pof.use-public-cache-config");
 	}
