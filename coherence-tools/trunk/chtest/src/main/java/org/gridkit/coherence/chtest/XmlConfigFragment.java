@@ -17,8 +17,11 @@ package org.gridkit.coherence.chtest;
 
 import com.tangosol.run.xml.XmlElement;
 
+/**
+ * @author Alexey Ragozin (alexey.ragozin@gmail.com)
+ */
 public interface XmlConfigFragment {
 	
-	public void inject(XmlElement cacheConfig);
+	public void inject(XmlElement config);
 
 }
