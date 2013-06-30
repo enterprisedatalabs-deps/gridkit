@@ -585,19 +585,4 @@ public class IsolateFeatureTest {
 			}
 		}
 	}
-
-	@SuppressWarnings("serial")
-	public static class ReturnValueStub implements Interceptor, Serializable {
-		
-		private Object result;
-		
-		public ReturnValueStub(Object result) {
-			this.result = result;
-		}
-		
-		@Override
-		public void handle(Interception hook) {
-			hook.setResult(result);
-		}
-	}
 }
