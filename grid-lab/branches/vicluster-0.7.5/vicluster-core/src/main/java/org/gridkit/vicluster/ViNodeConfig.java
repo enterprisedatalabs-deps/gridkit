@@ -74,6 +74,16 @@ public class ViNodeConfig implements ViConfigurable, Serializable {
 	}
 
 	@Override
+	public void setConfigElement(String key, Object value) {
+		throw new IllegalArgumentException();
+	}
+
+	@Override
+	public void setConfigElements(Map<String, Object> config) {
+		throw new IllegalArgumentException();
+	}
+
+	@Override
 	public void addStartupHook(String name, Runnable hook, boolean override) {
 		if (startupHooks.containsKey(name) && !override) {
 			throw new IllegalArgumentException("Startup hook '" + name + "' is already present");
@@ -194,6 +204,16 @@ public class ViNodeConfig implements ViConfigurable, Serializable {
 		}
 
 		@Override
+		public void setConfigElement(String key, Object value) {
+			// ignore			
+		}
+
+		@Override
+		public void setConfigElements(Map<String, Object> config) {
+			// ignore			
+		}
+
+		@Override
 		public void addShutdownHook(String name, Runnable hook, boolean override) {
 			// ignore
 		}
@@ -232,6 +252,16 @@ public class ViNodeConfig implements ViConfigurable, Serializable {
 		}
 		
 		@Override
+		public void setConfigElement(String key, Object value) {
+			// ignore			
+		}
+
+		@Override
+		public void setConfigElements(Map<String, Object> config) {
+			// ignore			
+		}
+		
+		@Override
 		public void addStartupHook(String name, Runnable hook, boolean override) {
 			// ignore			
 		}		
@@ -252,6 +282,16 @@ public class ViNodeConfig implements ViConfigurable, Serializable {
 		@Override
 		public void setProps(Map<String, String> props) {
 			// ignore
+		}
+		
+		@Override
+		public void setConfigElement(String key, Object value) {
+			// ignore			
+		}
+
+		@Override
+		public void setConfigElements(Map<String, Object> config) {
+			// ignore			
 		}
 
 		@Override
