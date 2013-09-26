@@ -25,11 +25,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
-import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 
+import org.gridkit.util.concurrent.AdvancedExecutor;
 import org.gridkit.vicluster.MassExec;
 import org.gridkit.vicluster.ViNode;
 import org.gridkit.vicluster.ViNodeConfig;
@@ -46,7 +46,7 @@ class JvmNode implements ViNode {
 
 	private String name;
 	private Process process;
-	private ExecutorService executor;
+	private AdvancedExecutor executor;
 	
 	private WrapperPrintStream stdOut;
 	private WrapperPrintStream stdErr;
@@ -171,10 +171,9 @@ class JvmNode implements ViNode {
 	}
 
 	@Override
-	@SuppressWarnings("unchecked")
 	public Future<Void> submit(Runnable task) {
 		ensureStarted();
-		return (Future<Void>) executor.submit(task);
+		return executor.submit(task);
 	}
 
 	@Override
@@ -322,7 +321,6 @@ class JvmNode implements ViNode {
 			catch(RejectedExecutionException e) {
 				// ignore
 			}
-			executor.shutdown();
 			if (destroyDelay) {
 				try {
 					Thread.sleep(100);
