@@ -17,7 +17,7 @@ package org.gridkit.nanocloud.interceptor;
 
 import java.io.Serializable;
 
-import org.gridkit.nanocloud.interceptor.ViHookBuilder.ParamMatcher;
+import org.gridkit.nanocloud.interceptor.Intercept.ParamMatcher;
 
 class LiteralMatcher implements ParamMatcher, Serializable {
 
